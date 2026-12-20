@@ -175,10 +175,12 @@ library.length("");      // 0L
 ./gradlew run
 ```
 
-В [Main.java](src/main/java/org/example/Main.java) сигнатура одной функции задана вручную. Программа загружает библиотеку, находит символ `calculate`, создаёт `MethodHandle` и выводит результат вычисления `a + b * c`.
+- [Было] В [Main.java](src/main/java/org/example/Main.java) сигнатура одной функции задана вручную. Программа загружает библиотеку, находит символ `calculate`, создаёт `MethodHandle` и выводит результат вычисления `a + b * c`.
+- [Стало] В [Main.java](src/main/java/org/example/Main.java) обе функции вызываются через `Native.load`, первая вычисляет `a + b * c`, вторая возвращает модуль числа
 
 ```text
 calculate(2, 3.5, 4.0f) = 16.0
+abs(-42) = 42
 ```
 
 В своём решении определяйте сигнатуру автоматически по методу Java-интерфейса.
@@ -211,3 +213,10 @@ calculate(2, 3.5, 4.0f) = 16.0
 - [Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
 - [MethodHandle](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/invoke/MethodHandle.html)
 - [Java Native Access (JNA)](https://github.com/java-native-access/jna)
+
+## Реализация
+
+- В `Native.load` кидаем имя либы или путь к ней и класс интерфейса, получаем прокси этого интерфейса
+- По дефолту биндим по имени метода, через `@NativeName("abs")` можно привязать `absoluteValue` к `abs`
+- Маппим `int` в `int32_t`, `long` в `int64_t`, `float` и `double` как есть, `void` только для возврата
+- Строки, указатели и структуры не поддерживаются, сигнатуры сверяем с C сами, иначе JVM может упасть
